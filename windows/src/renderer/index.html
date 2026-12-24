@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-accent="newtube" data-ytlook="false">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NewTube</title>
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/layout.css" />
+  <link rel="stylesheet" href="./styles/player.css" />
+  <link rel="stylesheet" href="./styles/settings.css" />
+</head>
+<body>
+  <canvas id="gl-canvas" aria-hidden="true"></canvas>
+  <div id="music-ripple" aria-hidden="true"></div>
+
+  <header id="topbar" class="glass-capsule">
+    <div class="topbar-left no-drag">
+      <button id="logo-btn" class="logo-btn" title="Click: Music Mode • Hold: Explore" aria-label="NewTube logo">
+        <span id="logo-icon"></span>
+      </button>
+      <button id="back-btn" class="icon-btn hidden" title="Back" aria-label="Back"></button>
+      <span id="page-title" class="page-title hidden"></span>
+    </div>
+
+    <div class="topbar-search no-drag">
+      <span class="search-ico" id="search-ico"></span>
+      <input id="search-input" type="text" placeholder="Search videos, music, creators…" spellcheck="false" />
+      <button id="search-clear" class="search-clear hidden" aria-label="Clear search">×</button>
+    </div>
+
+    <div class="topbar-right no-drag">
+      <button id="music-badge-btn" class="mode-pill hidden" title="Exit Music Mode">Music</button>
+      <button id="refresh-btn" class="icon-btn" title="Refresh (F5)" aria-label="Refresh"></button>
+      <button id="settings-quick-btn" class="icon-btn" title="Settings" aria-label="Settings"></button>
+      <div class="win-controls">
+        <button id="win-min" class="win-btn" title="Minimize" aria-label="Minimize">─</button>
+        <button id="win-max" class="win-btn" title="Maximize" aria-label="Maximize">□</button>
+        <button id="win-close" class="win-btn win-close" title="Close" aria-label="Close">×</button>
+      </div>
+    </div>
+  </header>
+
+  <aside id="explore-drawer" class="glass-panel hidden" aria-label="Explore categories">
+    <div class="explore-grid" id="explore-grid"></div>
+  </aside>
+
+  <nav id="main-nav" class="glass-capsule nav-rail" aria-label="Primary navigation">
+    <div id="nav-indicator" class="nav-indicator"></div>
+    <button class="nav-item active" data-tab="home">
+      <span class="nav-ico" data-ico-on="ic_nav_home_fill" data-ico-off="ic_nav_home_outline"></span>
+      <span>Home</span>
+    </button>
+    <button class="nav-item" data-tab="shorts">
+      <span class="nav-ico" data-ico-on="ic_nav_shorts_fill" data-ico-off="ic_nav_shorts_outline"></span>
+      <span>Shorts</span>
+    </button>
+    <button class="nav-item" data-tab="subs">
+      <span class="nav-ico" data-ico-on="ic_nav_subscriptions_fill" data-ico-off="ic_nav_subscriptions_outline"></span>
+      <span>Subs</span>
+    </button>
+    <button class="nav-item" data-tab="you">
+      <span id="nav-avatar" class="nav-avatar nav-ico" data-ico-on="ic_nav_you_fill" data-ico-off="ic_nav_you_outline"></span>
+      <span>You</span>
+    </button>
+  </nav>
+
+  <main id="app-main"></main>
+
+  <div id="intro-overlay" class="hidden" aria-hidden="true">
+    <canvas id="intro-canvas"></canvas>
+  </div>
+
+  <div id="modal-root" class="hidden"></div>
+  <div id="toast-root" aria-live="polite"></div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

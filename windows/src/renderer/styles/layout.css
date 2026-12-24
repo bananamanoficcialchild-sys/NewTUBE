@@ -1,0 +1,474 @@
+#gl-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 900;
+}
+
+#music-ripple {
+  position: fixed;
+  left: 38px;
+  top: 38px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 880;
+  opacity: 0;
+  transform: scale(0.2);
+  border: 2px solid var(--accent-bright);
+  box-shadow: 0 0 80px 30px var(--accent-glow), inset 0 0 60px var(--accent-glow);
+}
+#music-ripple.active { animation: musicRippleWave 650ms var(--ease) forwards; }
+@keyframes musicRippleWave {
+  0% { opacity: 0.9; transform: scale(0.2); }
+  70% { opacity: 0.4; }
+  100% { opacity: 0; transform: scale(85); }
+}
+
+/* Authentic Android Liquid Glass Optical Capsule */
+.glass-capsule {
+  background: var(--glass-shell);
+  backdrop-filter: blur(var(--glass-blur)) saturate(135%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(135%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+.glass-panel {
+  background: var(--surface-card);
+  border: 1px solid var(--divider);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34);
+  border-radius: var(--r-card);
+}
+
+/* Frameless top bar matching Android screenshot */
+#topbar {
+  position: fixed;
+  top: 12px;
+  left: 14px;
+  right: 14px;
+  height: var(--topbar-h);
+  border-radius: var(--r-capsule);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px 0 14px;
+  gap: 14px;
+  z-index: 600;
+  -webkit-app-region: drag;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 110px;
+}
+
+.logo-btn {
+  width: 48px;
+  height: 36px;
+  border-radius: var(--r-capsule);
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  transition: transform var(--dur-fast) var(--ease-bounce), background var(--dur-fast);
+}
+.logo-btn:hover { background: var(--pill-active-bg); }
+.logo-btn:active { transform: scale(0.9); }
+.logo-btn.morphing { animation: logoMorph3D 520ms var(--ease-bounce); }
+@keyframes logoMorph3D {
+  0% { transform: scale(1) rotateY(0deg); filter: blur(0px); }
+  38% { transform: scale(1.22) translateY(-3px) rotateY(180deg); filter: blur(3px); }
+  100% { transform: scale(1) rotateY(360deg); filter: blur(0px); }
+}
+
+#logo-icon svg { width: 34px; height: 24px; }
+
+.page-title {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+
+.topbar-search {
+  flex: 1;
+  max-width: 520px;
+  height: 38px;
+  border-radius: var(--r-capsule);
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid var(--divider);
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  gap: 10px;
+  transition: border-color var(--dur-fast), background var(--dur-fast);
+}
+[data-theme="light"] .topbar-search { background: rgba(0, 0, 0, 0.06); }
+.topbar-search:focus-within {
+  border-color: var(--glass-border);
+  background: var(--surface);
+}
+.search-ico { width: 18px; height: 18px; color: var(--text-dim); flex-shrink: 0; display: grid; place-items: center; }
+.search-ico svg { width: 18px; height: 18px; }
+.topbar-search input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 14px;
+  color: var(--text);
+}
+.topbar-search input::placeholder { color: var(--text-dim); }
+.search-clear {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: var(--text-dim);
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+}
+
+.topbar-right { display: flex; align-items: center; gap: 6px; }
+.mode-pill {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--r-capsule);
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--r-capsule);
+  display: grid;
+  place-items: center;
+  color: var(--text);
+  transition: transform var(--dur-fast) var(--ease-bounce), background var(--dur-fast);
+}
+.icon-btn:hover { background: var(--pill-active-bg); }
+.icon-btn:active { transform: scale(0.9); }
+
+.win-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 6px;
+  padding-left: 8px;
+  border-left: 1px solid var(--divider);
+}
+.win-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-capsule);
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  color: var(--text-dim);
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+.win-btn:hover { background: var(--pill-active-bg); color: var(--text); }
+.win-close:hover { background: #e00024; color: #fff; }
+
+/* Explore Drawer */
+#explore-drawer {
+  position: fixed;
+  top: 82px;
+  left: 14px;
+  width: 320px;
+  padding: 14px;
+  z-index: 650;
+  animation: popIn var(--dur) var(--ease-bounce);
+}
+.explore-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.explore-chip {
+  padding: 12px;
+  border-radius: var(--r-inner);
+  background: var(--surface-2);
+  border: 1px solid var(--divider);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text);
+}
+.explore-chip:hover { background: var(--surface-hover); border-color: var(--glass-border); }
+.explore-chip svg { width: 18px; height: 18px; color: var(--text-dim); }
+
+/* Auto-switching Floating Navigation Capsule with 3D Convex Glass Lens */
+#main-nav {
+  position: fixed;
+  z-index: 550;
+  display: flex;
+  padding: var(--capsule-inset);
+  gap: 2px;
+  transition: transform 380ms var(--ease), opacity 280ms var(--ease);
+}
+#main-nav.nav-rail {
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--rail-w);
+  flex-direction: column;
+  border-radius: 34px;
+}
+#main-nav.nav-bottom {
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  height: var(--bottom-nav-h);
+  flex-direction: row;
+  align-items: center;
+  border-radius: var(--r-capsule);
+}
+#main-nav.shorts-hidden.nav-bottom { transform: translateX(-50%) translateY(110px); opacity: 0; pointer-events: none; }
+#main-nav.shorts-hidden.nav-rail { transform: translateY(-50%) translateX(-110px); opacity: 0; pointer-events: none; }
+
+/* The exact 3D convex glass droplet active pill from Android screenshot */
+.nav-indicator {
+  position: absolute;
+  border-radius: 999px;
+  background: var(--glass-lens);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.50), 0 4px 12px rgba(0, 0, 0, 0.25);
+  transition: transform var(--dur) var(--ease-bounce), width var(--dur) var(--ease), height var(--dur) var(--ease);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.nav-item {
+  position: relative;
+  z-index: 1;
+  width: 72px;
+  height: 56px;
+  border-radius: 999px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 500;
+  transition: color var(--dur-fast), transform var(--dur-fast) var(--ease-bounce);
+}
+.nav-item svg { width: 22px; height: 22px; }
+.nav-item:hover { color: var(--text); }
+.nav-item:active { transform: scale(0.92); }
+.nav-item.active { color: var(--pill-active-text); font-weight: 600; }
+.nav-item.active::after {
+  content: "";
+  width: 18px;
+  height: 2.5px;
+  border-radius: 99px;
+  background: currentColor;
+  position: absolute;
+  bottom: 5px;
+}
+.nav-avatar { width: 22px; height: 22px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; }
+.nav-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+#app-main {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 88px 26px 40px 116px;
+  z-index: 10;
+}
+body.nav-is-bottom #app-main { padding: 88px 18px 104px 18px; }
+body.in-shorts #app-main { padding: 0; overflow: hidden; }
+
+.section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.section-title { font-size: 19px; font-weight: 650; letter-spacing: -0.02em; }
+
+.video-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 16px;
+  margin-bottom: 30px;
+}
+.music-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 16px;
+}
+.shorts-shelf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 14px;
+  margin-bottom: 30px;
+}
+
+/* Exact Android Rounded Video Card */
+.video-card {
+  cursor: pointer;
+  background: var(--surface-card);
+  border: 1px solid var(--divider);
+  border-radius: var(--r-card);
+  padding: 10px 10px 12px;
+  transition: transform var(--dur-fast) var(--ease-bounce), background var(--dur-fast), border-color var(--dur-fast);
+  animation: fadeUp var(--dur) var(--ease) both;
+}
+.video-card:hover { background: var(--surface-hover); border-color: rgba(255, 255, 255, 0.16); transform: translateY(-2px); }
+.video-card:active { transform: scale(0.98); }
+
+.thumb-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--r-thumb);
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.music-card .thumb-wrap { aspect-ratio: 1 / 1; }
+.short-card .thumb-wrap { aspect-ratio: 9 / 15; }
+.thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.duration-badge {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.80);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}
+.mix-badge {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.card-meta {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 11px;
+  padding: 0 2px;
+}
+.card-avatar { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: var(--surface-2); flex-shrink: 0; }
+.card-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.32;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.card-sub {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.card-more {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--text-dim);
+  flex-shrink: 0;
+}
+.card-more:hover { background: var(--pill-active-bg); color: var(--text); }
+.card-more svg { width: 18px; height: 18px; }
+
+/* Exact Android You Hub List Card */
+.you-profile-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+}
+.you-profile-left { display: flex; align-items: center; gap: 16px; }
+.you-logo-circle {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 1px solid var(--divider);
+  background: var(--surface-2);
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+}
+.you-logo-circle svg { width: 32px; height: 22px; }
+.you-menu-card { overflow: hidden; margin-bottom: 24px; }
+.you-menu-row {
+  width: 100%;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 15px;
+  font-weight: 500;
+  border-bottom: 1px solid var(--divider);
+  transition: background var(--dur-fast);
+}
+.you-menu-row:last-child { border-bottom: none; }
+.you-menu-row:hover { background: var(--surface-hover); }
+.you-menu-left { display: flex; align-items: center; gap: 14px; }
+.you-menu-left svg { width: 22px; height: 22px; color: var(--text); }
+.you-menu-right { display: flex; align-items: center; gap: 8px; color: var(--text-dim); font-size: 13px; }
+.you-menu-right svg { width: 18px; height: 18px; color: var(--text-dim); }
+
+.channels-row { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 12px; margin-bottom: 20px; }
+.channel-circle { flex: 0 0 84px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--text-dim); }
+.channel-circle img { width: 62px; height: 62px; border-radius: 50%; object-fit: cover; border: 2px solid var(--divider); }
+.channel-circle:hover img { border-color: var(--accent); }
+.channel-circle span { max-width: 82px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+#intro-overlay { position: fixed; inset: 0; z-index: 2000; cursor: pointer; }
+#intro-canvas { width: 100%; height: 100%; display: block; }
+
+#modal-root {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.54);
+  backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  z-index: 1200;
+}
+.modal-card { width: min(460px, 92vw); padding: 22px; border-radius: 26px; animation: popIn var(--dur) var(--ease-bounce); }
+.modal-title { font-size: 18px; font-weight: 650; margin-bottom: 6px; }
+.modal-sub { font-size: 13px; color: var(--text-dim); margin-bottom: 16px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+
+.btn-primary { height: 38px; padding: 0 18px; border-radius: var(--r-capsule); background: var(--accent); color: #fff; font-size: 13px; font-weight: 600; }
+.btn-glass { height: 38px; padding: 0 16px; border-radius: var(--r-capsule); background: var(--surface-2); border: 1px solid var(--divider); font-size: 13px; font-weight: 500; }
+.btn-glass:hover { background: var(--surface-hover); }
+
+#toast-root { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 1500; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.toast { padding: 10px 18px; border-radius: var(--r-capsule); background: var(--surface-card); border: 1px solid var(--divider); box-shadow: 0 10px 26px rgba(0,0,0,0.35); font-size: 13px; font-weight: 500; animation: popIn 220ms var(--ease-bounce); }
+
+.empty-state { padding: 64px 20px; text-align: center; color: var(--text-dim); }
+.empty-state h3 { color: var(--text); font-size: 18px; margin-bottom: 8px; }
+.loading-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
+.skeleton { height: 240px; border-radius: var(--r-card); background: linear-gradient(90deg, var(--surface) 25%, var(--surface-2) 50%, var(--surface) 75%); background-size: 200% 100%; animation: shimmer 1.3s linear infinite; }
+
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes popIn { from { opacity: 0; transform: scale(0.94) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }

@@ -1,0 +1,40 @@
+appId: io.github.bananamanoficcialchild.newtube
+productName: NewTube
+copyright: Copyright © 2026 NewTube
+directories:
+  output: release
+  buildResources: assets
+files:
+  - dist/renderer/**/*
+  - src/main/**/*
+  - src/preload/**/*
+  - assets/**/*
+  - package.json
+extraResources:
+  - from: assets/bin
+    to: bin
+extraMetadata:
+  main: src/main/index.js
+win:
+  icon: assets/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+  artifactName: NewTube-${version}-Windows-Setup-${arch}.${ext}
+nsis:
+  oneClick: true
+  perMachine: false
+  allowToChangeInstallationDirectory: false
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: NewTube
+portable:
+  artifactName: NewTube-${version}-Windows-Portable.${ext}
+publish:
+  provider: github
+  owner: bananamanoficcialchild-sys
+  repo: NewTUBE
