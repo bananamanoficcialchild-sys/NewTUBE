@@ -47,6 +47,9 @@ public final class AntiBlockPrefs {
         int dataSource = (enabled || generalData.isProxyEnabled()) ? 1 : 2;
         tweaks.setPlayerDataSource(dataSource);
 
-        OkHttpManager.evictConnections();
+        // Closing pooled Conscrypt TLS sockets sends close_notify over the network; never run on main thread.
+        Thread evictThread = new Thread(OkHttpManager::evictConnections, "anti-block-evict");
+        evictThread.setDaemon(true);
+        evictThread.start();
     }
 }

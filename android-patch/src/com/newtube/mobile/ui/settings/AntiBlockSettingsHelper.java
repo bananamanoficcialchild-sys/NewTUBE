@@ -66,7 +66,9 @@ public final class AntiBlockSettingsHelper {
         }
 
         // Revert temporarily while testing so Settings shows OFF until the probe passes.
-        AntiBlockPrefs.apply(context, false);
+        if (AntiBlockPrefs.isEnabled(context)) {
+            AntiBlockPrefs.apply(context, false);
+        }
 
         Context uiContext = context;
         if (page != null && page.isAdded()) {
