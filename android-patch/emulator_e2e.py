@@ -221,19 +221,32 @@ def main():
     print(f"[OK] SharedPrefs newtube_anti_block.xml: {pref_xml}")
     if outcome == "enabled":
         assert 'value="true"' in pref_xml, f"Expected pref true, got: {pref_xml}"
+        log_on = adb("logcat", "-d", "-v", "brief", check=False).stdout or ""
+        assert "NativeCiadpi started on 127.0.0.1:" in log_on, (
+            "Expected NativeCiadpi to start on 127.0.0.1 during live test! Relevant logcat:\n"
+            + "\n".join(l for l in log_on.splitlines() if "AntiBlock" in l or "ciadpi" in l.lower())
+        )
+        print("[OK] Confirmed NativeCiadpi started on 127.0.0.1 in logcat!")
         print("[7/7] Toggling Anti-block back OFF and verifying persistence...")
         root2, ab_node2 = find_with_scroll("Anti-block", max_scrolls=2)
         cx, cy = parse_bounds(ab_node2.attrib.get("bounds"))
         adb("shell", "input", "tap", str(cx), str(cy))
-        time.sleep(1.5)
+        time.sleep(2.0)
         root3 = dump_ui()
         checked_off = find_switch_checked_for_row(root3, "Anti-block")
         pref_xml_off = read_antiblock_pref()
         print(f"[OK] After toggle OFF: checked={checked_off}, pref={pref_xml_off}")
         assert checked_off == "false", f"Expected switch OFF, got {checked_off}"
         assert 'value="false"' in pref_xml_off, f"Expected pref false, got {pref_xml_off}"
+        log_off = adb("logcat", "-d", "-v", "brief", check=False).stdout or ""
+        assert "NativeCiadpi stopped" in log_off, (
+            "Expected NativeCiadpi stopped message in logcat after toggling OFF!"
+        )
+        print("[OK] Confirmed NativeCiadpi stopped cleanly in logcat!")
     else:
         assert 'value="true"' not in pref_xml, f"Expected pref NOT true on failure, got: {pref_xml}"
+        log_fail = adb("logcat", "-d", "-v", "brief", check=False).stdout or ""
+        assert "NativeCiadpi started on 127.0.0.1:" in log_fail, "Expected NativeCiadpi to be probed during live test"
         print("[7/7] Verified Anti-block stayed OFF after failed/slow live probe.")
 
     # Confirm app is still alive and completely crash-free

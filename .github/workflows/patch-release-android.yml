@@ -10,7 +10,12 @@ on:
       new_tag:
         description: 'New release tag to publish'
         required: false
-        default: 'v1.17.36'
+        default: 'v1.17.37'
+      antiblock_only:
+        description: 'Only notify users who have Anti-block enabled (uses separate Anti-block hash in newtube.json)'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -28,10 +33,14 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Run Anti-block unit tests
+      - name: Run Anti-block unit tests (incl. host libciadpi.so & update gate)
         run: |
-          chmod +x android-patch/run_tests.sh android-patch/build_patch.sh android-patch/patch_apk.py android-patch/emulator_e2e.py
+          chmod +x android-patch/run_tests.sh android-patch/build_patch.sh android-patch/patch_apk.py android-patch/emulator_e2e.py android-patch/native/build_ciadpi.sh
           ./android-patch/run_tests.sh
+
+      - name: Build native libciadpi.so (Android NDK)
+        run: |
+          ./android-patch/native/build_ciadpi.sh "$RUNNER_TEMP/native-out"
 
       - name: Download apktool 3.0.3
         run: |
@@ -39,8 +48,9 @@ jobs:
             "https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar"
           java -jar "$RUNNER_TEMP/apktool.jar" --version
 
-      - name: Download base APKs and newtube.json
+      - name: Download base APKs and current latest newtube.json
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BASE_TAG: ${{ github.event.inputs.base_tag || 'v1.17.35' }}
         run: |
           mkdir -p "$RUNNER_TEMP/base" "$RUNNER_TEMP/out"
@@ -50,8 +60,14 @@ jobs:
             curl -fSL -o "$RUNNER_TEMP/base/${FILE}" \
               "https://github.com/bananamanoficcialchild-sys/NewTUBE/releases/download/${BASE_TAG}/${FILE}"
           done
-          curl -fSL -o "$RUNNER_TEMP/base/newtube.json" \
-            "https://github.com/bananamanoficcialchild-sys/NewTUBE/releases/download/${BASE_TAG}/newtube.json"
+          LATEST_TAG="$(gh release view --json tagName --jq '.tagName')"
+          echo "LATEST_PUBLIC_TAG=$LATEST_TAG" >> "$GITHUB_ENV"
+          echo "Latest public release tag: $LATEST_TAG"
+          if ! curl -fSL -o "$RUNNER_TEMP/base/newtube.json" \
+            "https://github.com/bananamanoficcialchild-sys/NewTUBE/releases/download/${LATEST_TAG}/newtube.json"; then
+            curl -fSL -o "$RUNNER_TEMP/base/newtube.json" \
+              "https://github.com/bananamanoficcialchild-sys/NewTUBE/releases/download/${BASE_TAG}/newtube.json"
+          fi
 
       - name: Build Anti-block smali patch
         run: |
@@ -64,10 +80,10 @@ jobs:
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
-      - name: Patch and verify all 4 APKs (signature, manifest, pixel-identical icons)
+      - name: Patch and verify all 4 APKs (signature, native libs, manifest, pixel-identical icons)
         env:
           BASE_TAG: ${{ github.event.inputs.base_tag || 'v1.17.35' }}
-          NEW_TAG: ${{ github.event.inputs.new_tag || 'v1.17.36' }}
+          NEW_TAG: ${{ github.event.inputs.new_tag || 'v1.17.37' }}
         run: |
           python3 -m pip install --quiet pillow
           BASE_VER="${BASE_TAG#v}"
@@ -84,6 +100,7 @@ jobs:
               --input "$IN" \
               --output "$OUT" \
               --smali-dir "$RUNNER_TEMP/patch-build/smali" \
+              --native-libs "$RUNNER_TEMP/native-out/jniLibs" \
               --apktool "$RUNNER_TEMP/apktool.jar" \
               --build-tools "$BUILD_TOOLS" \
               --keystore "$RUNNER_TEMP/debug.keystore" \
@@ -103,9 +120,19 @@ jobs:
                           im = Image.open(io.BytesIO(z.read(n))).convert("RGBA")
                           out[key] = (im.size, im.tobytes())
               return out
+          def abis_with_so(path):
+              with zipfile.ZipFile(path) as z:
+                  names = z.namelist()
+              abis = sorted({n.split("/")[1] for n in names if n.startswith("lib/") and n.count("/") == 2})
+              assert abis, f"No ABIs found in {path}"
+              for abi in abis:
+                  so = f"lib/{abi}/libciadpi.so"
+                  assert so in names, f"Missing {so} in {path}"
+              return abis
           p_in, p_out = px(sys.argv[1]), px(sys.argv[2])
           assert p_in and p_in == p_out, f"Icon pixel mismatch between {sys.argv[1]} and {sys.argv[2]}"
-          print(f"[OK] All {len(p_out)} PNG app icons pixel-identical in {sys.argv[2]}")
+          abis = abis_with_so(sys.argv[2])
+          print(f"[OK] All {len(p_out)} PNG app icons pixel-identical + libciadpi.so present for {abis} in {sys.argv[2]}")
           PY
           done
           ls -lh "$RUNNER_TEMP/out"
@@ -119,7 +146,7 @@ jobs:
       - name: Run Android Emulator E2E verification BEFORE publishing
         uses: reactivecircus/android-emulator-runner@v2
         env:
-          NEW_TAG: ${{ github.event.inputs.new_tag || 'v1.17.36' }}
+          NEW_TAG: ${{ github.event.inputs.new_tag || 'v1.17.37' }}
         with:
           api-level: 30
           arch: x86
@@ -130,9 +157,13 @@ jobs:
 
       - name: Generate newtube.json
         env:
-          NEW_TAG: ${{ github.event.inputs.new_tag || 'v1.17.36' }}
+          NEW_TAG: ${{ github.event.inputs.new_tag || 'v1.17.37' }}
+          ANTIBLOCK_ONLY: ${{ github.event.inputs.antiblock_only || 'false' }}
         run: |
-          python3 - <<'PY'
+          ANTI_BLOCK_HASH="ab-$(find android-patch/src android-patch/native -type f | sort | xargs sha256sum | sha256sum | cut -c1-16)"
+          echo "ANTI_BLOCK_HASH=$ANTI_BLOCK_HASH" >> "$GITHUB_ENV"
+          echo "Computed antiBlockHash: $ANTI_BLOCK_HASH (antiblock_only=$ANTIBLOCK_ONLY)"
+          ANTI_BLOCK_HASH="$ANTI_BLOCK_HASH" python3 - <<'PY'
           import json, os
 
           base = os.environ["RUNNER_TEMP"]
@@ -140,6 +171,8 @@ jobs:
           ver = tag.lstrip("v")
           maj, min_, pat = [int(x) for x in ver.split(".")]
           ver_code = maj * 10000 + min_ * 100 + pat
+          ab_only = os.environ.get("ANTIBLOCK_ONLY", "false").lower() == "true"
+          ab_hash = os.environ["ANTI_BLOCK_HASH"]
 
           with open(os.path.join(base, "base", "newtube.json"), "r", encoding="utf-8-sig") as f:
               old = json.load(f)
@@ -158,19 +191,37 @@ jobs:
               "downloadSize": os.path.getsize(os.path.join(out_dir, f"NewTube_{ver}_universal.apk")),
           }
 
-          updated = {"package": pkg}
-          updated[ver] = {
-              "versionCode": ver_code,
-              "changelog": [
+          if ab_only:
+              changelog = [
+                  f"Anti-block-only update ({ab_hash}): only users with Anti-block enabled receive this update.",
+                  "Updated embedded ciadpi DPI bypass engine & encrypted DoH strategies.",
+                  "Built directly on your v1.17.35 APKs — icons and features stay 100% intact."
+              ]
+              updated = json.loads(json.dumps(old))
+              ab_entry = {
+                  "versionName": ver,
+                  "versionCode": ver_code,
+                  "antiBlockHash": ab_hash,
+                  "changelog": changelog,
+              }
+              ab_entry.update(pkg)
+              updated.setdefault("package", {})["antiblock"] = ab_entry
+          else:
+              changelog = [
                   "Built directly on your v1.17.35 APKs — your original icons, dynamic themed launcher icons, Liquid Glass, Ambient Lighting, Karaoke Lyrics, Shorts Theater, YouTube Identical Look, Settings layout, Sleep Timer, GIF Picker, and downloads are 100% preserved.",
-                  "Added Anti-block toggle under Settings -> Advanced -> Network (uses Google DNS + TLS ClientHello SNI splitting and switches media playback to OkHttp when enabled).",
-                  "When toggled ON, runs an automatic live connectivity & speed test first. If blocked or extremely slow, stays OFF and tells you to check your Wi-Fi or turn on a VPN.",
-                  "Verified on a live Android 14 emulator (install, launch, Advanced settings, Anti-block toggle live test, persistence, and zero crashes)."
-              ],
-          }
-          for k, v in old.items():
-              if k not in ("package", ver, "1.17.37"):
-                  updated[k] = v
+                  "Upgraded Anti-block with the embedded native ciadpi (hufrea/byedpi v0.17.3) DPI bypass engine (~95 KB, zero root, zero VPN icon, zero external servers) with 6-group automatic strategy failover (TLS record split, disorder, disoob, multi-split, low-TTL fake, OOB).",
+                  "Added Encrypted DNS-over-HTTPS (Cloudflare, Google, Quad9, AdGuard bootstrap IPs with automatic failover) plus pure-Java TLS Record-Layer Splitting fallback.",
+                  "Added gated Anti-block-only update support using a dedicated antiBlockHash tag in newtube.json: future Anti-block-only updates only notify users who have Anti-block enabled.",
+                  "Verified with unit tests, real loopback libciadpi.so integration test, pixel-identical icon check, and live Android emulator E2E test."
+              ]
+              updated = {"package": pkg}
+              updated[ver] = {
+                  "versionCode": ver_code,
+                  "changelog": changelog,
+              }
+              for k, v in old.items():
+                  if k not in ("package", ver):
+                      updated[k] = v
 
           dst = os.path.join(out_dir, "newtube.json")
           with open(dst, "w", encoding="utf-8") as f:
@@ -184,38 +235,67 @@ jobs:
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NEW_TAG: ${{ github.event.inputs.new_tag || 'v1.17.36' }}
+          NEW_TAG: ${{ github.event.inputs.new_tag || 'v1.17.37' }}
+          ANTIBLOCK_ONLY: ${{ github.event.inputs.antiblock_only || 'false' }}
         run: |
           VER="${NEW_TAG#v}"
-          NOTES="$(cat <<EOF
+          if [ "$ANTIBLOCK_ONLY" = "true" ]; then
+            NOTES="$(cat <<EOF
+          ### Anti-block-only update (\`$ANTI_BLOCK_HASH\`)
+          - Built directly on top of \`v1.17.35\` (icons & features 100% preserved).
+          - Attached under \`package.antiblock\` in \`$LATEST_PUBLIC_TAG\`'s \`newtube.json\` with hash \`$ANTI_BLOCK_HASH\`.
+          - **Only users who have Anti-block enabled** will see this update prompt. Everyone else stays quietly on \`$LATEST_PUBLIC_TAG\`.
+          EOF
+          )"
+            if gh release view "$NEW_TAG" > /dev/null 2>&1; then
+              gh release upload "$NEW_TAG" --clobber \
+                "$RUNNER_TEMP/out/NewTube_${VER}_arm64-v8a.apk" \
+                "$RUNNER_TEMP/out/NewTube_${VER}_armeabi-v7a.apk" \
+                "$RUNNER_TEMP/out/NewTube_${VER}_x86.apk" \
+                "$RUNNER_TEMP/out/NewTube_${VER}_universal.apk" \
+                "$RUNNER_TEMP/out/newtube.json"
+              gh release edit "$NEW_TAG" --latest=false --title "NewTube $VER (Anti-block)" --notes "$NOTES"
+            else
+              gh release create "$NEW_TAG" --latest=false --title "NewTube $VER (Anti-block)" --notes "$NOTES" \
+                "$RUNNER_TEMP/out/NewTube_${VER}_arm64-v8a.apk" \
+                "$RUNNER_TEMP/out/NewTube_${VER}_armeabi-v7a.apk" \
+                "$RUNNER_TEMP/out/NewTube_${VER}_x86.apk" \
+                "$RUNNER_TEMP/out/NewTube_${VER}_universal.apk" \
+                "$RUNNER_TEMP/out/newtube.json"
+            fi
+            # Update the latest public release's newtube.json with the gated package.antiblock entry.
+            gh release upload "$LATEST_PUBLIC_TAG" --clobber "$RUNNER_TEMP/out/newtube.json"
+          else
+            NOTES="$(cat <<EOF
           ### Built on \`v1.17.35\`
           - Patched directly on top of your actual \`v1.17.35\` APKs (your original app icon, dynamic themed launcher icons, Liquid Glass, Ambient Lighting, Karaoke Lyrics, Shorts Theater, YouTube Identical Look, Settings layout, Sleep Timer, GIF Picker, and downloads are **100% intact** — verified pixel-by-pixel).
 
-          ### New
-          - **Anti-block toggle** under **Settings → Advanced → Network** (searchable via *anti-block*, *russia*, *dpi*, *vpn*, *throttle*).
-            - When toggled **ON**, runs a live connectivity & speed self-test over Google DNS + TLS \`ClientHello\` SNI splitting.
-            - If it fails or is extremely slow, it stays **OFF** and shows a dialog telling you to **check your Wi-Fi or turn on a VPN**, because the network blocking is too advanced.
-            - When enabled, applies dynamically to both API and video playback without needing a restart.
+          ### New in \`$VER\`
+          - **Embedded native \`libciadpi.so\` (\`hufrea/byedpi\` v0.17.3, MIT):** Full unrooted DPI bypass engine (~95 KB per ABI, zero root, zero VPN icon, zero external servers) with **6-group automatic strategy failover** (TLS record split, disorder, disoob, multi-slice split, low-TTL decoy, OOB).
+          - **Encrypted DNS-over-HTTPS (DoH):** Uses hardcoded bootstrap IPs (\`1.1.1.1\`, \`8.8.8.8\`, \`9.9.9.9\`, \`94.140.14.14\`) with automatic failover and TTL caching — defeats NSDI removal and UDP/53 hijacking.
+          - **Pure-Java TLS Record-Layer Splitting fallback:** Splits \`ClientHello\` into two RFC-compliant TLS records across the SNI midpoint whenever the native engine isn't active.
+          - **Gated Anti-block-only Updates (\`antiBlockHash\`):** Future Anti-block-only updates (tagged with \`$ANTI_BLOCK_HASH\` under \`package.antiblock\`) will **only** prompt users who have Anti-block enabled. Users with Anti-block OFF wait quietly until the next public update drops.
 
           ### Verified Before Release
-          - Unit tests passed (including real loopback TCP \`ClientHello\` splitting test).
-          - All 4 APKs passed \`apksigner verify\`, \`aapt2 dump badging\`, and pixel-identical PNG icon verification against \`v1.17.35\`.
-          - Passed live **Android 14 emulator E2E test** (install, launcher startup, Settings → Advanced → Anti-block tap, live self-test, SharedPrefs persistence, and zero crashes/linkage errors in \`logcat\`).
+          - All unit tests passed (TLS record splitting, DoH wire codec, real host \`libciadpi.so\` loopback SOCKS5 + restart test, and all 5 update-gate test cases).
+          - All 4 APKs passed \`apksigner verify\`, \`aapt2 dump badging\`, \`libciadpi.so\` ABI verification, and pixel-identical PNG icon verification against \`v1.17.35\`.
+          - Passed live **Android emulator E2E test** (install, launcher startup, Settings → Advanced → Anti-block tap, live self-test, \`NativeCiadpi\` start/stop verified in \`logcat\`, SharedPrefs persistence, and zero crashes/linkage errors).
           EOF
           )"
-          if gh release view "$NEW_TAG" > /dev/null 2>&1; then
-            gh release upload "$NEW_TAG" --clobber \
-              "$RUNNER_TEMP/out/NewTube_${VER}_arm64-v8a.apk" \
-              "$RUNNER_TEMP/out/NewTube_${VER}_armeabi-v7a.apk" \
-              "$RUNNER_TEMP/out/NewTube_${VER}_x86.apk" \
-              "$RUNNER_TEMP/out/NewTube_${VER}_universal.apk" \
-              "$RUNNER_TEMP/out/newtube.json"
-            gh release edit "$NEW_TAG" --latest --title "NewTube $VER" --notes "$NOTES"
-          else
-            gh release create "$NEW_TAG" --latest --title "NewTube $VER" --notes "$NOTES" \
-              "$RUNNER_TEMP/out/NewTube_${VER}_arm64-v8a.apk" \
-              "$RUNNER_TEMP/out/NewTube_${VER}_armeabi-v7a.apk" \
-              "$RUNNER_TEMP/out/NewTube_${VER}_x86.apk" \
-              "$RUNNER_TEMP/out/NewTube_${VER}_universal.apk" \
-              "$RUNNER_TEMP/out/newtube.json"
+            if gh release view "$NEW_TAG" > /dev/null 2>&1; then
+              gh release upload "$NEW_TAG" --clobber \
+                "$RUNNER_TEMP/out/NewTube_${VER}_arm64-v8a.apk" \
+                "$RUNNER_TEMP/out/NewTube_${VER}_armeabi-v7a.apk" \
+                "$RUNNER_TEMP/out/NewTube_${VER}_x86.apk" \
+                "$RUNNER_TEMP/out/NewTube_${VER}_universal.apk" \
+                "$RUNNER_TEMP/out/newtube.json"
+              gh release edit "$NEW_TAG" --latest --title "NewTube $VER" --notes "$NOTES"
+            else
+              gh release create "$NEW_TAG" --latest --title "NewTube $VER" --notes "$NOTES" \
+                "$RUNNER_TEMP/out/NewTube_${VER}_arm64-v8a.apk" \
+                "$RUNNER_TEMP/out/NewTube_${VER}_armeabi-v7a.apk" \
+                "$RUNNER_TEMP/out/NewTube_${VER}_x86.apk" \
+                "$RUNNER_TEMP/out/NewTube_${VER}_universal.apk" \
+                "$RUNNER_TEMP/out/newtube.json"
+            fi
           fi

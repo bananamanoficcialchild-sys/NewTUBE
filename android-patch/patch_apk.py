@@ -163,6 +163,41 @@ def hook_player_pages(unpacked):
     replace_method_region(path, "lambda$appendAdvancedNetworkRows$0(", tx_proxy)
 
 
+def hook_app_version_checker(unpacked):
+    path = find_single(unpacked, "com/liskovsoft/appupdatechecker2/core/AppVersionChecker.smali")
+
+    def tx(body):
+        head_match = re.match(r"(\s*\.locals \d+\s*\n(?:\s*\.param[^\n]*\n)*)", body)
+        if not head_match:
+            raise RuntimeError("Could not find locals/param preamble in AppVersionChecker.triggerFromJson")
+        prefix = head_match.group(1)
+        inject = (
+            "\n    iget-object v0, p0, Lcom/liskovsoft/appupdatechecker2/core/AppVersionChecker;->mContext:Landroid/content/Context;\n\n"
+            "    iget v1, p0, Lcom/liskovsoft/appupdatechecker2/core/AppVersionChecker;->mCurrentAppVersion:I\n\n"
+            "    invoke-static {v0, p1, v1}, Lcom/newtube/mobile/ui/common/AntiBlockUpdateGate;->transformManifest(Landroid/content/Context;Lorg/json/JSONObject;I)Lorg/json/JSONObject;\n\n"
+            "    move-result-object p1\n"
+        )
+        return prefix + inject + body[head_match.end() :]
+
+    replace_method_region(path, "triggerFromJson(Lorg/json/JSONObject;)V", tx)
+
+
+def inject_native_libs(unpacked, native_libs_dir):
+    lib_root = os.path.join(unpacked, "lib")
+    if not os.path.isdir(lib_root):
+        raise RuntimeError(f"No lib/ directory found in unpacked APK: {lib_root}")
+    abis = sorted(d for d in os.listdir(lib_root) if os.path.isdir(os.path.join(lib_root, d)))
+    if not abis:
+        raise RuntimeError(f"No ABI subdirectories found under {lib_root}")
+    for abi in abis:
+        src = os.path.join(native_libs_dir, abi, "libciadpi.so")
+        if not os.path.isfile(src):
+            raise RuntimeError(f"Missing native library for ABI {abi}: {src}")
+        dst = os.path.join(lib_root, abi, "libciadpi.so")
+        shutil.copy2(src, dst)
+        print(f"  [native] Injected lib/{abi}/libciadpi.so ({os.path.getsize(dst)} bytes)")
+
+
 def bump_version(unpacked, version_code, version_name):
     yml_path = os.path.join(unpacked, "apktool.yml")
     with open(yml_path, "r", encoding="utf-8") as f:
@@ -185,8 +220,9 @@ def main():
     parser.add_argument("--apktool", required=True)
     parser.add_argument("--build-tools", required=True)
     parser.add_argument("--keystore", required=True)
-    parser.add_argument("--version-code", default="11736")
-    parser.add_argument("--version-name", default="1.17.36")
+    parser.add_argument("--native-libs", default=None)
+    parser.add_argument("--version-code", default="11737")
+    parser.add_argument("--version-name", default="1.17.37")
     args = parser.parse_args()
 
     work = tempfile.mkdtemp(prefix="newtube-patch-")
@@ -201,11 +237,15 @@ def main():
         print(f"  [inject] Copying patch smali into {target_smali}")
         shutil.copytree(args.smali_dir, target_smali)
 
+        if args.native_libs:
+            inject_native_libs(unpacked, args.native_libs)
+
         hook_mobile_main_application(unpacked)
         hook_okhttp_commons(unpacked)
         hook_media_http_client(unpacked)
         hook_settings_page_fragment(unpacked)
         hook_player_pages(unpacked)
+        hook_app_version_checker(unpacked)
         bump_version(unpacked, args.version_code, args.version_name)
 
         run(["java", "-jar", args.apktool, "b", "-f", "-o", unsigned_apk, unpacked])

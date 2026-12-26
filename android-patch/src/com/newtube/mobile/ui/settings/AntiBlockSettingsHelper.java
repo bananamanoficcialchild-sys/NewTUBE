@@ -20,7 +20,7 @@ import java.util.List;
 public final class AntiBlockSettingsHelper {
     private static final String TITLE = "Anti-block";
     private static final String SUMMARY =
-            "Use DNS and TLS packet splitting to bypass throttling. Slightly slower; tested before enabling";
+            "Encrypted DNS + built-in DPI bypass engine with automatic strategy switching. Slightly slower; tested before enabling";
     private static final String TESTING = "Testing anti-block connection\u2026";
     private static final String FAILED_TITLE = "Anti-block couldn't connect";
     private static final String FAILED_MESSAGE =
@@ -134,7 +134,7 @@ public final class AntiBlockSettingsHelper {
                     active.rebuild();
                 }
                 MobileSnackbar.show(dialogCtx,
-                        "Anti-block enabled (" + result.latencyMs + " ms, " + result.speedKbps + " KB/s)",
+                        "Anti-block enabled via " + result.engineLabel + " (" + result.latencyMs + " ms, " + result.speedKbps + " KB/s)",
                         null, null);
             } else {
                 AntiBlockPrefs.apply(dialogCtx, false);

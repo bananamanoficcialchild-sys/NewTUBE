@@ -19,12 +19,22 @@ public final class AntiBlockHook {
     private static final AntiBlockSocketFactory.DynamicAntiBlockSocketFactory SOCKET_FACTORY =
             new AntiBlockSocketFactory.DynamicAntiBlockSocketFactory();
     private static volatile Dns sGoogleDns;
+    private static volatile Dns sDohDns;
 
     private AntiBlockHook() {
     }
 
     public static void setEnabled(boolean enabled) {
         sEnabled = enabled;
+        if (enabled) {
+            Thread startThread = new Thread(NativeCiadpi::ensureStarted, "anti-block-start");
+            startThread.setDaemon(true);
+            startThread.start();
+        } else {
+            Thread stopThread = new Thread(NativeCiadpi::stop, "anti-block-stop");
+            stopThread.setDaemon(true);
+            stopThread.start();
+        }
     }
 
     public static boolean isEnabled() {
@@ -45,9 +55,23 @@ public final class AntiBlockHook {
         return dns;
     }
 
+    static Dns dohDns() {
+        Dns dns = sDohDns;
+        if (dns == null) {
+            synchronized (AntiBlockHook.class) {
+                dns = sDohDns;
+                if (dns == null) {
+                    dns = new DoHResolver(googleDns());
+                    sDohDns = dns;
+                }
+            }
+        }
+        return dns;
+    }
+
     /**
      * Replaces OkHttpCommons.setupBuilder's DNS switch while preserving exact stock behavior when
-     * Anti-block is OFF, and layering DynamicAntiBlockSocketFactory + Google DNS when ON.
+     * Anti-block is OFF, and layering DynamicAntiBlockSocketFactory + Encrypted DoH when ON.
      */
     public static void configureApiBuilder(OkHttpClient.Builder builder) {
         Dns stockDns = Dns.SYSTEM;
@@ -81,7 +105,7 @@ public final class AntiBlockHook {
         @Override
         public List<InetAddress> lookup(String hostname) throws UnknownHostException {
             if (sEnabled) {
-                return googleDns().lookup(hostname);
+                return dohDns().lookup(hostname);
             }
             return mStockDns.lookup(hostname);
         }
