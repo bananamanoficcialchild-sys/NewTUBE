@@ -123,7 +123,7 @@ jobs:
         with:
           api-level: 30
           arch: x86
-          target: default
+          target: google_apis
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: |
             python3 -c 'import os, subprocess; tag = os.environ["NEW_TAG"].strip(); ver = tag.lstrip("v"); maj, mn, pt = [int(x) for x in ver.split(".")]; code = str(maj * 10000 + mn * 100 + pt); apk = os.path.join(os.environ["RUNNER_TEMP"], "out", f"NewTube_{ver}_x86.apk"); subprocess.run(["python3", "android-patch/emulator_e2e.py", "--apk", apk, "--expected-version-code", code, "--expected-version-name", ver], check=True)'
