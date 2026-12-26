@@ -1,0 +1,167 @@
+name: Patch and Release Android (v1.17.35 base)
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_tag:
+        description: 'Base release tag whose APKs to patch'
+        required: false
+        default: 'v1.17.35'
+      new_tag:
+        description: 'New release tag to publish'
+        required: false
+        default: 'v1.17.37'
+
+permissions:
+  contents: write
+
+jobs:
+  patch-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Download apktool 3.0.3
+        run: |
+          curl -fSL -o "$RUNNER_TEMP/apktool.jar" \
+            "https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar"
+          java -jar "$RUNNER_TEMP/apktool.jar" --version
+
+      - name: Download base APKs and newtube.json
+        env:
+          BASE_TAG: ${{ github.event.inputs.base_tag || 'v1.17.35' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/base" "$RUNNER_TEMP/out"
+          BASE_VER="${BASE_TAG#v}"
+          for ABI in arm64-v8a armeabi-v7a x86 universal; do
+            FILE="NewTube_${BASE_VER}_${ABI}.apk"
+            curl -fSL -o "$RUNNER_TEMP/base/${FILE}" \
+              "https://github.com/bananamanoficcialchild-sys/NewTUBE/releases/download/${BASE_TAG}/${FILE}"
+          done
+          curl -fSL -o "$RUNNER_TEMP/base/newtube.json" \
+            "https://github.com/bananamanoficcialchild-sys/NewTUBE/releases/download/${BASE_TAG}/newtube.json"
+          ls -lh "$RUNNER_TEMP/base"
+
+      - name: Build Anti-block smali patch
+        run: |
+          chmod +x android-patch/build_patch.sh android-patch/patch_apk.py
+          ./android-patch/build_patch.sh "$RUNNER_TEMP/apktool.jar" "$RUNNER_TEMP/patch-build"
+
+      - name: Create signing keystore
+        run: |
+          keytool -genkeypair -v -keystore "$RUNNER_TEMP/debug.keystore" \
+            -storepass android -alias androiddebugkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Patch and verify all 4 APKs
+        env:
+          BASE_TAG: ${{ github.event.inputs.base_tag || 'v1.17.35' }}
+          NEW_TAG: ${{ github.event.inputs.new_tag || 'v1.17.37' }}
+        run: |
+          BASE_VER="${BASE_TAG#v}"
+          NEW_VER="${NEW_TAG#v}"
+          IFS='.' read -r MAJ MIN PAT <<< "$NEW_VER"
+          VER_CODE=$((MAJ * 10000 + MIN * 100 + PAT))
+          BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          echo "Using build-tools: $BUILD_TOOLS (versionCode=$VER_CODE, versionName=$NEW_VER)"
+
+          for ABI in arm64-v8a armeabi-v7a x86 universal; do
+            IN="$RUNNER_TEMP/base/NewTube_${BASE_VER}_${ABI}.apk"
+            OUT="$RUNNER_TEMP/out/NewTube_${NEW_VER}_${ABI}.apk"
+            python3 android-patch/patch_apk.py \
+              --input "$IN" \
+              --output "$OUT" \
+              --smali-dir "$RUNNER_TEMP/patch-build/smali" \
+              --apktool "$RUNNER_TEMP/apktool.jar" \
+              --build-tools "$BUILD_TOOLS" \
+              --keystore "$RUNNER_TEMP/debug.keystore" \
+              --version-code "$VER_CODE" \
+              --version-name "$NEW_VER"
+            "$BUILD_TOOLS/apksigner" verify "$OUT"
+            "$BUILD_TOOLS/aapt2" dump badging "$OUT" | grep -E "^(package:|application-icon-160:)"
+          done
+
+      - name: Generate newtube.json
+        env:
+          NEW_TAG: ${{ github.event.inputs.new_tag || 'v1.17.37' }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+
+          base = os.environ["RUNNER_TEMP"]
+          tag = os.environ["NEW_TAG"].strip()
+          ver = tag.lstrip("v")
+          maj, min_, pat = [int(x) for x in ver.split(".")]
+          ver_code = maj * 10000 + min_ * 100 + pat
+
+          with open(os.path.join(base, "base", "newtube.json"), "r", encoding="utf-8-sig") as f:
+              old = json.load(f)
+
+          out_dir = os.path.join(base, "out")
+          base_url = f"https://github.com/bananamanoficcialchild-sys/NewTUBE/releases/download/{tag}"
+
+          pkg = {
+              "downloadUrlList_arm64-v8a": [f"{base_url}/NewTube_{ver}_arm64-v8a.apk"],
+              "downloadSize_arm64-v8a": os.path.getsize(os.path.join(out_dir, f"NewTube_{ver}_arm64-v8a.apk")),
+              "downloadUrlList_armeabi-v7a": [f"{base_url}/NewTube_{ver}_armeabi-v7a.apk"],
+              "downloadSize_armeabi-v7a": os.path.getsize(os.path.join(out_dir, f"NewTube_{ver}_armeabi-v7a.apk")),
+              "downloadUrlList_x86": [f"{base_url}/NewTube_{ver}_x86.apk"],
+              "downloadSize_x86": os.path.getsize(os.path.join(out_dir, f"NewTube_{ver}_x86.apk")),
+              "downloadUrlList": [f"{base_url}/NewTube_{ver}_universal.apk"],
+              "downloadSize": os.path.getsize(os.path.join(out_dir, f"NewTube_{ver}_universal.apk")),
+          }
+
+          updated = {"package": pkg}
+          updated[ver] = {
+              "versionCode": ver_code,
+              "changelog": [
+                  "Built directly on your v1.17.35 APKs — your original icons, dynamic themed launcher icons, Liquid Glass, Ambient Lighting, Karaoke Lyrics, Shorts Theater, YouTube Identical Look, Settings layout, Sleep Timer, GIF Picker, and downloads are 100% preserved.",
+                  "Added Anti-block toggle under Settings -> Advanced -> Network (uses Google DNS + TLS ClientHello SNI splitting and switches media playback to OkHttp when enabled).",
+                  "When toggled ON, runs an automatic live connectivity & speed test first. If blocked or extremely slow, stays OFF and tells you to check your Wi-Fi or turn on a VPN."
+              ],
+          }
+          for k, v in old.items():
+              if k not in ("package", ver, "1.17.36"):
+                  updated[k] = v
+
+          dst = os.path.join(out_dir, "newtube.json")
+          with open(dst, "w", encoding="utf-8") as f:
+              json.dump(updated, f, indent=4, ensure_ascii=False)
+              f.write("\n")
+
+          print(json.dumps(updated["package"], indent=2))
+          PY
+          ls -lh "$RUNNER_TEMP/out"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NEW_TAG: ${{ github.event.inputs.new_tag || 'v1.17.37' }}
+        run: |
+          VER="${NEW_TAG#v}"
+          NOTES="$(cat <<EOF
+          ### Fixed
+          - **Built directly on your actual \`v1.17.35\` APKs** (replaces the deleted \`v1.17.36\`).
+            - Your original app icon, dynamic themed launcher icons, Liquid Glass, Ambient Lighting, Karaoke Lyrics, Shorts Theater, YouTube Identical Look, Settings layout, Sleep Timer, GIF Picker, and downloads are **100% intact**.
+
+          ### New
+          - **Anti-block toggle** under **Settings → Advanced → Network** (searchable via *anti-block*, *russia*, *dpi*, *vpn*, *throttle*).
+            - When toggled **ON**, runs a live connectivity & speed self-test over Google DNS + TLS \`ClientHello\` SNI splitting.
+            - If it fails or is extremely slow, it stays **OFF** and shows a dialog telling you to **check your Wi-Fi or turn on a VPN**, because the network blocking is too advanced.
+            - When enabled, applies dynamically to both API and video playback without needing a restart.
+          EOF
+          )"
+          if gh release view "$NEW_TAG" > /dev/null 2>&1; then
+            gh release upload "$NEW_TAG" --clobber "$RUNNER_TEMP/out/"*
+            gh release edit "$NEW_TAG" --latest --title "NewTube $VER" --notes "$NOTES"
+          else
+            gh release create "$NEW_TAG" --latest --title "NewTube $VER" --notes "$NOTES" "$RUNNER_TEMP/out/"*
+          fi
