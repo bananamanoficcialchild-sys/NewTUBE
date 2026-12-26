@@ -121,8 +121,8 @@ jobs:
         env:
           NEW_TAG: ${{ github.event.inputs.new_tag || 'v1.17.36' }}
         with:
-          api-level: 34
-          arch: x86_64
+          api-level: 30
+          arch: x86
           target: default
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: |
