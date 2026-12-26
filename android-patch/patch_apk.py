@@ -185,8 +185,8 @@ def main():
     parser.add_argument("--apktool", required=True)
     parser.add_argument("--build-tools", required=True)
     parser.add_argument("--keystore", required=True)
-    parser.add_argument("--version-code", default="11737")
-    parser.add_argument("--version-name", default="1.17.37")
+    parser.add_argument("--version-code", default="11736")
+    parser.add_argument("--version-name", default="1.17.36")
     args = parser.parse_args()
 
     work = tempfile.mkdtemp(prefix="newtube-patch-")
@@ -216,6 +216,8 @@ def main():
             [
                 os.path.join(args.build_tools, "apksigner"),
                 "sign",
+                "--v4-signing-enabled",
+                "false",
                 "--ks",
                 args.keystore,
                 "--ks-pass",

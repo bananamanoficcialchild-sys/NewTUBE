@@ -10,13 +10,13 @@ on:
       new_tag:
         description: 'New release tag to publish'
         required: false
-        default: 'v1.17.37'
+        default: 'v1.17.36'
 
 permissions:
   contents: write
 
 jobs:
-  patch-and-release:
+  build-and-test:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -27,6 +27,11 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
+
+      - name: Run Anti-block unit tests
+        run: |
+          chmod +x android-patch/run_tests.sh android-patch/build_patch.sh android-patch/patch_apk.py android-patch/emulator_e2e.py
+          ./android-patch/run_tests.sh
 
       - name: Download apktool 3.0.3
         run: |
@@ -47,11 +52,9 @@ jobs:
           done
           curl -fSL -o "$RUNNER_TEMP/base/newtube.json" \
             "https://github.com/bananamanoficcialchild-sys/NewTUBE/releases/download/${BASE_TAG}/newtube.json"
-          ls -lh "$RUNNER_TEMP/base"
 
       - name: Build Anti-block smali patch
         run: |
-          chmod +x android-patch/build_patch.sh android-patch/patch_apk.py
           ./android-patch/build_patch.sh "$RUNNER_TEMP/apktool.jar" "$RUNNER_TEMP/patch-build"
 
       - name: Create signing keystore
@@ -61,11 +64,12 @@ jobs:
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
-      - name: Patch and verify all 4 APKs
+      - name: Patch and verify all 4 APKs (signature, manifest, pixel-identical icons)
         env:
           BASE_TAG: ${{ github.event.inputs.base_tag || 'v1.17.35' }}
-          NEW_TAG: ${{ github.event.inputs.new_tag || 'v1.17.37' }}
+          NEW_TAG: ${{ github.event.inputs.new_tag || 'v1.17.36' }}
         run: |
+          python3 -m pip install --quiet pillow
           BASE_VER="${BASE_TAG#v}"
           NEW_VER="${NEW_TAG#v}"
           IFS='.' read -r MAJ MIN PAT <<< "$NEW_VER"
@@ -87,11 +91,52 @@ jobs:
               --version-name "$NEW_VER"
             "$BUILD_TOOLS/apksigner" verify "$OUT"
             "$BUILD_TOOLS/aapt2" dump badging "$OUT" | grep -E "^(package:|application-icon-160:)"
+            python3 - "$IN" "$OUT" <<'PY'
+          import io, sys, zipfile
+          from PIL import Image
+          def px(path):
+              out = {}
+              with zipfile.ZipFile(path) as z:
+                  for n in z.namelist():
+                      if n.startswith("res/mipmap") and n.endswith(".png"):
+                          key = n.split("/")[1].replace("-v4", "") + "/" + n.split("/")[-1]
+                          im = Image.open(io.BytesIO(z.read(n))).convert("RGBA")
+                          out[key] = (im.size, im.tobytes())
+              return out
+          p_in, p_out = px(sys.argv[1]), px(sys.argv[2])
+          assert p_in and p_in == p_out, f"Icon pixel mismatch between {sys.argv[1]} and {sys.argv[2]}"
+          print(f"[OK] All {len(p_out)} PNG app icons pixel-identical in {sys.argv[2]}")
+          PY
           done
+          ls -lh "$RUNNER_TEMP/out"
+
+      - name: Enable KVM group permissions
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run Android Emulator E2E verification BEFORE publishing
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          NEW_TAG: ${{ github.event.inputs.new_tag || 'v1.17.36' }}
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            NEW_VER="${NEW_TAG#v}"
+            IFS='.' read -r MAJ MIN PAT <<< "$NEW_VER"
+            VER_CODE=$((MAJ * 10000 + MIN * 100 + PAT))
+            python3 android-patch/emulator_e2e.py \
+              --apk "$RUNNER_TEMP/out/NewTube_${NEW_VER}_x86.apk" \
+              --expected-version-code "$VER_CODE" \
+              --expected-version-name "$NEW_VER"
 
       - name: Generate newtube.json
         env:
-          NEW_TAG: ${{ github.event.inputs.new_tag || 'v1.17.37' }}
+          NEW_TAG: ${{ github.event.inputs.new_tag || 'v1.17.36' }}
         run: |
           python3 - <<'PY'
           import json, os
@@ -125,11 +170,12 @@ jobs:
               "changelog": [
                   "Built directly on your v1.17.35 APKs — your original icons, dynamic themed launcher icons, Liquid Glass, Ambient Lighting, Karaoke Lyrics, Shorts Theater, YouTube Identical Look, Settings layout, Sleep Timer, GIF Picker, and downloads are 100% preserved.",
                   "Added Anti-block toggle under Settings -> Advanced -> Network (uses Google DNS + TLS ClientHello SNI splitting and switches media playback to OkHttp when enabled).",
-                  "When toggled ON, runs an automatic live connectivity & speed test first. If blocked or extremely slow, stays OFF and tells you to check your Wi-Fi or turn on a VPN."
+                  "When toggled ON, runs an automatic live connectivity & speed test first. If blocked or extremely slow, stays OFF and tells you to check your Wi-Fi or turn on a VPN.",
+                  "Verified on a live Android 14 emulator (install, launch, Advanced settings, Anti-block toggle live test, persistence, and zero crashes)."
               ],
           }
           for k, v in old.items():
-              if k not in ("package", ver, "1.17.36"):
+              if k not in ("package", ver, "1.17.37"):
                   updated[k] = v
 
           dst = os.path.join(out_dir, "newtube.json")
@@ -144,24 +190,38 @@ jobs:
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NEW_TAG: ${{ github.event.inputs.new_tag || 'v1.17.37' }}
+          NEW_TAG: ${{ github.event.inputs.new_tag || 'v1.17.36' }}
         run: |
           VER="${NEW_TAG#v}"
           NOTES="$(cat <<EOF
-          ### Fixed
-          - **Built directly on your actual \`v1.17.35\` APKs** (replaces the deleted \`v1.17.36\`).
-            - Your original app icon, dynamic themed launcher icons, Liquid Glass, Ambient Lighting, Karaoke Lyrics, Shorts Theater, YouTube Identical Look, Settings layout, Sleep Timer, GIF Picker, and downloads are **100% intact**.
+          ### Built on \`v1.17.35\`
+          - Patched directly on top of your actual \`v1.17.35\` APKs (your original app icon, dynamic themed launcher icons, Liquid Glass, Ambient Lighting, Karaoke Lyrics, Shorts Theater, YouTube Identical Look, Settings layout, Sleep Timer, GIF Picker, and downloads are **100% intact** — verified pixel-by-pixel).
 
           ### New
           - **Anti-block toggle** under **Settings → Advanced → Network** (searchable via *anti-block*, *russia*, *dpi*, *vpn*, *throttle*).
             - When toggled **ON**, runs a live connectivity & speed self-test over Google DNS + TLS \`ClientHello\` SNI splitting.
             - If it fails or is extremely slow, it stays **OFF** and shows a dialog telling you to **check your Wi-Fi or turn on a VPN**, because the network blocking is too advanced.
             - When enabled, applies dynamically to both API and video playback without needing a restart.
+
+          ### Verified Before Release
+          - Unit tests passed (including real loopback TCP \`ClientHello\` splitting test).
+          - All 4 APKs passed \`apksigner verify\`, \`aapt2 dump badging\`, and pixel-identical PNG icon verification against \`v1.17.35\`.
+          - Passed live **Android 14 emulator E2E test** (install, launcher startup, Settings → Advanced → Anti-block tap, live self-test, SharedPrefs persistence, and zero crashes/linkage errors in \`logcat\`).
           EOF
           )"
           if gh release view "$NEW_TAG" > /dev/null 2>&1; then
-            gh release upload "$NEW_TAG" --clobber "$RUNNER_TEMP/out/"*
+            gh release upload "$NEW_TAG" --clobber \
+              "$RUNNER_TEMP/out/NewTube_${VER}_arm64-v8a.apk" \
+              "$RUNNER_TEMP/out/NewTube_${VER}_armeabi-v7a.apk" \
+              "$RUNNER_TEMP/out/NewTube_${VER}_x86.apk" \
+              "$RUNNER_TEMP/out/NewTube_${VER}_universal.apk" \
+              "$RUNNER_TEMP/out/newtube.json"
             gh release edit "$NEW_TAG" --latest --title "NewTube $VER" --notes "$NOTES"
           else
-            gh release create "$NEW_TAG" --latest --title "NewTube $VER" --notes "$NOTES" "$RUNNER_TEMP/out/"*
+            gh release create "$NEW_TAG" --latest --title "NewTube $VER" --notes "$NOTES" \
+              "$RUNNER_TEMP/out/NewTube_${VER}_arm64-v8a.apk" \
+              "$RUNNER_TEMP/out/NewTube_${VER}_armeabi-v7a.apk" \
+              "$RUNNER_TEMP/out/NewTube_${VER}_x86.apk" \
+              "$RUNNER_TEMP/out/NewTube_${VER}_universal.apk" \
+              "$RUNNER_TEMP/out/newtube.json"
           fi
