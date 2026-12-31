@@ -1,0 +1,50 @@
+name: Publish TUBR Migration Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish-migration:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Create or update v1.17.38 migration release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          NOTES="$(cat <<'EOF'
+          ## NewTube is now **TUBR** / NewTube переехал в **TUBR**
+
+          [![Download TUBR (Latest APK)](https://raw.githubusercontent.com/bananamanoficcialchild-sys/TUBR/main/assets/download-tubr-button.svg)](https://github.com/bananamanoficcialchild-sys/TUBR/releases/latest/download/TUBR_latest_arm64-v8a.apk)
+
+          [![Download Universal APK](https://raw.githubusercontent.com/bananamanoficcialchild-sys/TUBR/main/assets/download-tubr-universal-button.svg)](https://github.com/bananamanoficcialchild-sys/TUBR/releases/latest/download/TUBR_latest_universal.apk)
+
+          ### How to switch (English)
+          1. Tap **Download TUBR · Latest APK** above — this button always pulls the newest stable TUBR release directly from GitHub.
+          2. Install the downloaded APK.
+          3. Uninstall old **NewTube**. From now on, **TUBR** updates automatically from the new TUBR repository.
+
+          ### Как перейти (Русский)
+          1. Нажмите **Download TUBR · Latest APK** выше — кнопка всегда автоматически скачивает последнюю стабильную версию TUBR напрямую с GitHub.
+          2. Установите скачанный APK.
+          3. Удалите старый **NewTube**. Дальше **TUBR** будет обновляться автоматически из нового репозитория TUBR.
+
+          ### Direct Links (fallback)
+          - **Most modern Android phones (arm64-v8a):** https://github.com/bananamanoficcialchild-sys/TUBR/releases/latest/download/TUBR_latest_arm64-v8a.apk
+          - **Universal (older / 32-bit):** https://github.com/bananamanoficcialchild-sys/TUBR/releases/latest/download/TUBR_latest_universal.apk
+          - **Latest TUBR release page:** https://github.com/bananamanoficcialchild-sys/TUBR/releases/latest
+          EOF
+          )"
+
+          if gh release view v1.17.38 --repo bananamanoficcialchild-sys/NewTUBE > /dev/null 2>&1; then
+            gh release upload v1.17.38 --repo bananamanoficcialchild-sys/NewTUBE --clobber newtube.json
+            gh release edit v1.17.38 --repo bananamanoficcialchild-sys/NewTUBE --latest --title "NewTube is now TUBR" --notes "$NOTES"
+          else
+            gh release create v1.17.38 --repo bananamanoficcialchild-sys/NewTUBE --latest --title "NewTube is now TUBR" --notes "$NOTES" newtube.json
+          fi

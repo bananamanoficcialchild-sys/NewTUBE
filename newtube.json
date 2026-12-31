@@ -1,0 +1,94 @@
+{
+  "package": {
+    "downloadUrlList": [
+      "https://github.com/bananamanoficcialchild-sys/NewTUBE/releases/download/v1.17.38/newtube.json"
+    ]
+  },
+  "1.17.38": {
+    "versionCode": 11738,
+    "changelog": [
+      "NewTube has been renamed to TUBR and moved to a new GitHub repository.",
+      "Tap \"Full release notes\" below (or tap Update -> \"Open GitHub\") and press the \"Download TUBR\" button to download and install the latest TUBR APK.",
+      "Once TUBR is installed, you can uninstall NewTube — TUBR automatically receives all future updates from GitHub."
+    ],
+    "changelog_ru": [
+      "NewTube переименован в TUBR и переехал в новый репозиторий GitHub.",
+      "Нажмите «Полные примечания к выпуску» ниже (или «Обновить» → «Открыть GitHub») и нажмите кнопку «Download TUBR», чтобы скачать и установить последнюю версию TUBR.",
+      "После установки TUBR можно удалить NewTube — все будущие обновления TUBR будет получать автоматически с GitHub."
+    ],
+    "changelog_uk": [
+      "NewTube перейменовано на TUBR і перенесено до нового репозиторію GitHub.",
+      "Натисніть «Повні примітки до випуску» нижче (або «Оновити» → «Відкрити GitHub») і натисніть кнопку «Download TUBR», щоб завантажити та встановити останній APK TUBR.",
+      "Після встановлення TUBR можна видалити NewTube — усі майбутні оновлення TUBR отримуватиме автоматично з GitHub."
+    ],
+    "changelog_de": [
+      "NewTube wurde in TUBR umbenannt und in ein neues GitHub-Repository verschoben.",
+      "Tippen Sie unten auf „Vollständige Versionshinweise“ (oder auf „Aktualisieren“ → „GitHub öffnen“) und drücken Sie „Download TUBR“, um die neueste TUBR-APK zu installieren.",
+      "Sobald TUBR installiert ist, können Sie NewTube deinstallieren — TUBR erhält alle zukünftigen Updates automatisch von GitHub."
+    ],
+    "changelog_fr": [
+      "NewTube a été renommé en TUBR et déplacé vers un nouveau dépôt GitHub.",
+      "Appuyez sur « Notes de version complètes » ci-dessous (ou sur « Mettre à jour » → « Ouvrir GitHub »), puis sur le bouton « Download TUBR » pour installer le dernier APK TUBR.",
+      "Une fois TUBR installé, vous pouvez désinstaller NewTube — TUBR recevra automatiquement toutes les futures mises à jour depuis GitHub."
+    ],
+    "changelog_es": [
+      "NewTube ahora se llama TUBR y se ha movido a un nuevo repositorio de GitHub.",
+      "Toca «Notas de la versión completas» abajo (o «Actualizar» → «Abrir GitHub») y pulsa el botón «Download TUBR» para descargar e instalar el último APK de TUBR.",
+      "Una vez instalado TUBR, puedes desinstalar NewTube — TUBR recibirá automáticamente todas las futuras actualizaciones desde GitHub."
+    ],
+    "changelog_pt": [
+      "O NewTube agora se chama TUBR e mudou para um novo repositório no GitHub.",
+      "Toque em «Notas de versão completas» abaixo (ou «Atualizar» → «Abrir GitHub») e pressione o botão «Download TUBR» para baixar e instalar o APK mais recente do TUBR.",
+      "Depois de instalar o TUBR, você pode desinstalar o NewTube — o TUBR receberá automaticamente todas as atualizações futuras pelo GitHub."
+    ],
+    "changelog_it": [
+      "NewTube è stato rinominato in TUBR e spostato in un nuovo repository GitHub.",
+      "Tocca «Note di rilascio complete» qui sotto (oppure «Aggiorna» → «Apri GitHub») e premi il pulsante «Download TUBR» per scaricare e installare l'ultima versione di TUBR.",
+      "Una volta installato TUBR, puoi disinstallare NewTube — TUBR riceverà automaticamente tutti gli aggiornamenti futuri da GitHub."
+    ],
+    "changelog_pl": [
+      "NewTube został przemianowany na TUBR i przeniesiony do nowego repozytorium GitHub.",
+      "Kliknij „Pełne informacje o wydaniu” poniżej (lub „Aktualizuj” → „Otwórz GitHub”) i naciśnij przycisk „Download TUBR”, aby pobrać i zainstalować najnowszy plik APK TUBR.",
+      "Po zainstalowaniu TUBR możesz odinstalować NewTube — wszystkie przyszłe aktualizacje będą pobierane automatycznie z GitHub."
+    ],
+    "changelog_tr": [
+      "NewTube'un adı TUBR olarak değiştirildi ve yeni bir GitHub deposuna taşındı.",
+      "Aşağıdaki \"Tüm sürüm notları\" seçeneğine (veya Güncelle → \"GitHub'ı aç\") dokunun ve en son TUBR APK dosyasını indirip yüklemek için \"Download TUBR\" düğmesine basın.",
+      "TUBR yüklendikten sonra NewTube'u kaldırabilirsiniz — TUBR gelecekteki tüm güncellemeleri GitHub'dan otomatik olarak alacaktır."
+    ],
+    "changelog_ar": [
+      "تمت إعادة تسمية NewTube إلى TUBR ونقله إلى مستودع GitHub جديد.",
+      "اضغط على «ملاحظات الإصدار الكاملة» أدناه (أو «تحديث» ← «فتح GitHub») ثم اضغط على زر «Download TUBR» لتنزيل وتثبيت أحدث نسخة APK من TUBR.",
+      "بعد تثبيت TUBR يمكنك إزالة تثبيت NewTube — سيتلقى TUBR جميع التحديثات المستقبلية تلقائيًا من GitHub."
+    ],
+    "changelog_hi": [
+      "NewTube का नाम बदलकर TUBR कर दिया गया है और यह एक नए GitHub रिपॉजिटरी में स्थानांतरित हो गया है।",
+      "नीचे \"पूर्ण रिलीज़ नोट्स\" पर टैप करें (या अपडेट → \"GitHub खोलें\") और नवीनतम TUBR APK डाउनलोड व इंस्टॉल करने के लिए \"Download TUBR\" बटन दबाएं।",
+      "TUBR इंस्टॉल होने के बाद आप NewTube को अनइंस्टॉल कर सकते हैं — TUBR को भविष्य के सभी अपडेट GitHub से स्वचालित रूप से मिलेंगे।"
+    ],
+    "changelog_zh": [
+      "NewTube 已更名为 TUBR，并迁移至新的 GitHub 仓库。",
+      "点击下方的“完整发行说明”（或点击“更新”→“打开 GitHub”），然后按下“Download TUBR”按钮下载并安装最新版的 TUBR APK。",
+      "安装 TUBR 后即可卸载 NewTube —— TUBR 会自动从 GitHub 获取后续所有更新。"
+    ],
+    "changelog_ja": [
+      "NewTube は TUBR に名前が変更され、新しい GitHub リポジトリに移行しました。",
+      "下の「完全なリリースノート」をタップし（または「更新」→「GitHub を開く」）、「Download TUBR」ボタンを押して最新の TUBR APK をダウンロード・インストールしてください。",
+      "TUBR をインストールしたら NewTube はアンインストールして構いません。今後のアップデートはすべて GitHub から自動的に届きます。"
+    ],
+    "changelog_ko": [
+      "NewTube의 이름이 TUBR로 변경되었으며 새 GitHub 저장소로 이전되었습니다.",
+      "아래의 \"전체 릴리스 노트\"를 탭하거나(또는 \"업데이트\" → \"GitHub 열기\"), \"Download TUBR\" 버튼을 눌러 최신 TUBR APK를 다운로드하고 설치하세요.",
+      "TUBR을 설치한 후에는 NewTube를 제거해도 됩니다. 이후 모든 업데이트는 GitHub에서 자동으로 제공됩니다."
+    ]
+  },
+  "1.17.35": {
+    "versionCode": 11735,
+    "changelog": [
+      "Zero-churn Shorts ambient blur: reused two fixed blur buffers and cached per-edge feather shaders in AmbientGlowView, painted poster-matched blur immediately on load via Glide RequestListener, and cleanly paused/released visualizers on pause, hide, and release.",
+      "Smarter lyrics query splitting: ranks split title halves by distinctive token count so titles like YouTube vs. Twitch - Rap Battle query YouTube vs. Twitch first instead of generic Rap Battle.",
+      "Pagination-stable grid row packing: packs feed rows in arrival order while deferring partial remainders to the tail so zero interior gaps appear and page appends never jump upward.",
+      "Restored true #000000 / #121212 AMOLED Pure Black tokens, tightened tablet right-rail header padding (10dp), and brought the full unit test suite to 100% passing (0 failures)."
+    ]
+  }
+}

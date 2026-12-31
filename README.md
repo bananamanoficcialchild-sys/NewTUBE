@@ -1,5 +1,23 @@
 <div align="center">
 
+### **NewTube has moved to TUBR!** / **NewTube переехал в TUBR!**
+
+<a href="https://github.com/bananamanoficcialchild-sys/TUBR/releases/latest/download/TUBR_latest_arm64-v8a.apk">
+  <img src="https://raw.githubusercontent.com/bananamanoficcialchild-sys/TUBR/main/assets/download-tubr-button.svg" alt="Download TUBR (Latest APK)" width="300" height="52">
+</a>
+
+<a href="https://github.com/bananamanoficcialchild-sys/TUBR/releases/latest/download/TUBR_latest_universal.apk">
+  <img src="https://raw.githubusercontent.com/bananamanoficcialchild-sys/TUBR/main/assets/download-tubr-universal-button.svg" alt="Download Universal APK" width="250" height="36">
+</a>
+
+**[Latest TUBR Release](https://github.com/bananamanoficcialchild-sys/TUBR/releases/latest)** · **arm64-v8a:** [TUBR_latest_arm64-v8a.apk](https://github.com/bananamanoficcialchild-sys/TUBR/releases/latest/download/TUBR_latest_arm64-v8a.apk) · **Universal:** [TUBR_latest_universal.apk](https://github.com/bananamanoficcialchild-sys/TUBR/releases/latest/download/TUBR_latest_universal.apk)
+
+</div>
+
+---
+
+<div align="center">
+
 <img src=".github/assets/icon.png" width="112" height="112" alt="NewTube icon">
 
 # NewTube
